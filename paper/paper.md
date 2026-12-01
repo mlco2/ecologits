@@ -18,6 +18,11 @@ affiliations:
     index: 1
   - name: ICTEAM, UCLouvain, Belgium
     index: 2
+reviewers:
+  - github: Zeitsperre
+    given-names: Trevor James
+    surname: Smith
+    orcid: 0000-0001-5393-8359
 date: TODO
 bibliography: paper.bib
 ---
