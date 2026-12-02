@@ -16,6 +16,8 @@ EcoLogits and [CodeCarbon :octicons-link-external-16:](https://github.com/mlco2/
 
 On the other hand EcoLogits is designed for scenarios where you do not have access to the execution environment of your GenAI model because it is managed by a third-party provider.  In such cases you can rely on EcoLogits to estimate energy consumption and environmental impacts for inference workloads. Both tools are complementary and can be used together to provide a comprehensive view of environmental impacts across different deployment scenarios.
 
+[Agentic Footprint (`afoot`) :octicons-link-external-16:](https://mlco2.github.io/agentic-footprint/), an open-source command-line tool, uses both tools together to measure the energy use and carbon footprint of AI coding agents.
+
 
 ## How can I estimate impacts of general use of GenAI models? 
 
