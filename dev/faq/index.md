@@ -14,6 +14,8 @@ EcoLogits and are two different tools that do not aim to address the same use ca
 
 On the other hand EcoLogits is designed for scenarios where you do not have access to the execution environment of your GenAI model because it is managed by a third-party provider. In such cases you can rely on EcoLogits to estimate energy consumption and environmental impacts for inference workloads. Both tools are complementary and can be used together to provide a comprehensive view of environmental impacts across different deployment scenarios.
 
+, an open-source command-line tool, uses both tools together to measure the energy use and carbon footprint of AI coding agents.
+
 ## How can I estimate impacts of general use of GenAI models?
 
 If you want to estimate the environmental impacts of using generative AI models without coding or making request, we recommend you to use our online webapp .

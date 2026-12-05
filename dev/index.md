@@ -50,6 +50,14 @@ Track the **energy use and CO₂ emissions** of code running on your own hardwar
 
 pip install codecarbon
 
+### Agentic Footprint
+
+Beta
+
+Track the **energy use and carbon footprint** of Claude Code, Codex, and local models.
+
+afoot summary --period 7d
+
 ## Contributors
 
 People who contribute significantly to the project.
