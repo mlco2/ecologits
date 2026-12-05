@@ -176,24 +176,24 @@ Light green: 00bf63
 
 }
 
-/* CodeCarbon keeps its own dark, lime-accented identity in both themes. */
-.project-card.codecarbon {
+/* CodeCarbon and Agentic Footprint share the dark, lime-accented palette in both themes. */
+.project-card.project-card--dark {
   color-scheme: dark;
   background: #0a0a0a;
   color: #e5e7eb;
   border-color: #bffb4f55;
 }
 
-.project-card.codecarbon:hover {
+.project-card.project-card--dark:hover {
   box-shadow: 0 4px 16px #bffb4f18;
 }
 
-.project-card.codecarbon .project-card-header {
+.project-card--dark .project-card-header {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
 
-.project-card.codecarbon .codecarbon-logo {
+.project-card .codecarbon-logo {
   width: 25px;
   height: 25px;
   margin: 0;
@@ -201,16 +201,23 @@ Light green: 00bf63
   flex-shrink: 0;
 }
 
-.project-card.codecarbon h3,
-.project-card.codecarbon a {
+.project-card--dark .project-card-header .project-card-icon {
+  margin-right: 0;
+  flex-shrink: 0;
+  fill: none;
+}
+
+.project-card--dark .project-card-icon,
+.project-card--dark h3,
+.project-card--dark a {
   color: #bffb4f;
 }
 
-.project-card.codecarbon a:hover {
+.project-card--dark a:hover {
   color: #d9ff95;
 }
 
-.project-card.codecarbon .codecarbon-label {
+.project-card--dark .project-card-label {
   margin-left: auto;
   padding: 0.15rem 0.4rem;
   border: 1px solid #bffb4f55;
@@ -220,12 +227,12 @@ Light green: 00bf63
   font-weight: 600;
 }
 
-.project-card.codecarbon .code-snippet {
+.project-card--dark .code-snippet {
   background: #1b1b1b;
   color: #e5e7eb;
 }
 
-.project-card.codecarbon .copy-button {
+.project-card--dark .copy-button {
   color: #bffb4f;
 }
 
