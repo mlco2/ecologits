@@ -159,13 +159,23 @@ $$
 M_{\text{model}}(P_{\text{total}},Q)=1.2 \times \frac{P_{\text{total}} \times Q}{8}.
 $$
 
-We then estimate the number of required GPUs, rounded up in base 2:
+The minimum number of GPUs needed to hold the model is:
 
 $$
-\text{GPU}(P_{\text{total}},Q,M_{\text{GPU}}) = 2^{\large\frac{\log( \left\lceil M_{\text{model}}(P_{\text{total}},Q) / M_{\text{GPU}} \right\rceil)}{\log(2)}}.
+n(P_{\text{total}},Q,M_{\text{GPU}}) = \left\lceil \frac{M_{\text{model}}(P_{\text{total}},Q)}{M_{\text{GPU}}} \right\rceil.
 $$
 
-To stay consistent with previous assumptions based on [ML.ENERGY Leaderboard](https://ml.energy/leaderboard/?__theme=light) data, we use $M_{\text{GPU}} = 80$ GB for an NVIDIA H100 80GB GPU and $Q = 16$ bits. We round up in base 2, to make sure we have coherent number of GPUs being deployed: 1, 2, 4, 8, 16...
+We then round this value up to obtain the number of required GPUs. If the model fits in a single server, we round up to the next power of two, without exceeding the number of GPUs installed in the server. Otherwise, we round up to a whole number of servers:
+
+$$
+\text{GPU}(P_{\text{total}},Q,M_{\text{GPU}}) =
+\begin{cases}
+\min \left\{ 2^{\left\lceil \log_2 n \right\rceil}, \#\text{GPU}_{\text{installed}} \right\} & \text{if } n \leq \#\text{GPU}_{\text{installed}}, \\
+\#\text{GPU}_{\text{installed}} \times \left\lceil \dfrac{n}{\#\text{GPU}_{\text{installed}}} \right\rceil & \text{otherwise.}
+\end{cases}
+$$
+
+To stay consistent with previous assumptions based on [ML.ENERGY Leaderboard](https://ml.energy/leaderboard/?__theme=light) data, we use $M_{\text{GPU}} = 80$ GB for an NVIDIA H100 80GB GPU, $Q = 16$ bits and $\#\text{GPU}_{\text{installed}} = 8$. Within a server, we round up in base 2 to make sure we have a coherent number of GPUs being deployed: 1, 2, 4 or 8. Larger models are deployed across several servers, which does not require a power-of-two number of servers, so we allocate full servers: 16, 24, 32, 40...
 
 #### Complete server energy consumption
 
