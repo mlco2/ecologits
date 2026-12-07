@@ -123,20 +123,27 @@ def model_required_memory(
 @dag.asset
 def gpu_required_count(
         model_required_memory: float,
-        gpu_memory: float
+        gpu_memory: float,
+        server_gpu_count: int
 ) -> int:
     """
     Compute the number of required GPU to store the model.
 
+    Within a single server, the GPU count is rounded up to the next power of two (capped at the server's GPU count).
+    Once the model no longer fits in one server, it is rounded up to a whole number of servers instead.
+
     Args:
         model_required_memory: Required memory to load the model on GPU.
         gpu_memory: Amount of memory available on a single GPU.
+        server_gpu_count: Number of available GPUs in the server.
 
     Returns:
         The number of required GPUs to load the model.
     """
     gpu_nb = math.ceil(model_required_memory / gpu_memory)
-    return 2 ** math.ceil(math.log2(gpu_nb))    # Round-up in base two
+    if gpu_nb <= server_gpu_count:
+        return min(2 ** math.ceil(math.log2(gpu_nb)), server_gpu_count)    # Round-up in base two
+    return server_gpu_count * math.ceil(gpu_nb / server_gpu_count)    # Round-up to whole servers
 
 
 @dag.asset

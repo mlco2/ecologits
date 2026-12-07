@@ -3,8 +3,57 @@ from operator import ge, gt
 import numpy as np
 import pytest
 
-from ecologits.impacts.llm import compute_llm_impacts
+from ecologits.impacts.llm import compute_llm_impacts, compute_llm_impacts_dag, gpu_required_count
 from ecologits.impacts.modeling import Impacts, Energy, GWP, ADPe, PE, WCF, Usage, Embodied
+
+
+@pytest.mark.parametrize(
+    ['min_gpu_count', 'server_gpu_count', 'expected'],
+    [
+        (1, 8, 1),
+        (3, 8, 4),
+        (5, 8, 8),
+        (8, 8, 8),
+        (9, 8, 16),     # Two full servers, also a power of two
+        (17, 8, 24),    # Three full servers instead of 32 GPUs
+        (33, 8, 40),    # Five full servers instead of 64 GPUs
+        (162, 8, 168),  # 21 full servers instead of 256 GPUs
+        (5, 6, 6),      # Power-of-two rounding is capped at the server size
+        (7, 6, 12),
+    ]
+)
+def test_gpu_required_count(min_gpu_count: int, server_gpu_count: int, expected: int) -> None:
+    gpu_memory = 80
+    model_required_memory = min_gpu_count * gpu_memory - 1  # Needs exactly `min_gpu_count` GPUs
+    assert gpu_required_count(
+        model_required_memory=model_required_memory,
+        gpu_memory=gpu_memory,
+        server_gpu_count=server_gpu_count
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    ['server_gpu_count', 'expected'],
+    [
+        (8, 40),  # 1.2T parameters at 16 bits need 36 GPUs, rounded up to 5 servers of 8 GPUs
+        (4, 36),  # Same model on servers of 4 GPUs fits exactly in 9 servers
+    ]
+)
+def test_compute_llm_impacts_dag_gpu_required_count(server_gpu_count: int, expected: int) -> None:
+    results = compute_llm_impacts_dag(
+        model_active_parameter_count=100,
+        model_total_parameter_count=1200,
+        output_token_count=100,
+        request_latency=10,
+        if_electricity_mix_adpe=0.0000000737708,
+        if_electricity_mix_pe=9.988,
+        if_electricity_mix_gwp=0.590478,
+        if_electricity_mix_wue=5.04,
+        datacenter_pue=1.26,
+        datacenter_wue=0.37,
+        server_gpu_count=server_gpu_count,
+    )
+    assert results['gpu_required_count'] == expected
 
 
 @pytest.mark.parametrize(
