@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import math
+import os
 import warnings
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
@@ -265,35 +267,22 @@ class _ProviderConfig:
     datacenter_wue: float | RangeValue
 
 
-PROVIDER_CONFIG_MAP = {
-    "anthropic": _ProviderConfig(
-        datacenter_location="USA",
-        datacenter_pue=RangeValue(min=1.09, max=1.14),
-        datacenter_wue=RangeValue(min=0.13, max=0.999),
-    ),
-    "cohere": _ProviderConfig(
-        datacenter_location="USA",
-        datacenter_pue=1.09,
-        datacenter_wue=0.999,
-    ),
-    "google_genai": _ProviderConfig(
-        datacenter_location="USA",
-        datacenter_pue=1.09,
-        datacenter_wue=0.999,
-    ),
-    "huggingface_hub": _ProviderConfig(
-        datacenter_location="USA",
-        datacenter_pue=RangeValue(min=1.09, max=1.14),
-        datacenter_wue=RangeValue(min=0.13, max=0.99),
-    ),
-    "mistralai": _ProviderConfig(
-        datacenter_location="SWE",
-        datacenter_pue=1.16,
-        datacenter_wue=0.09,
-    ),
-    "openai": _ProviderConfig(
-        datacenter_location="USA",
-        datacenter_pue=1.20,
-        datacenter_wue=0.569,
-    )
-}
+def _load_provider_config_map() -> dict[str, _ProviderConfig]:
+    filepath = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "data", "providers.json")
+    with open(filepath) as fd:
+        providers = json.load(fd)["providers"]
+
+    def value_or_range(value: float | dict[str, float]) -> float | RangeValue:
+        return RangeValue.model_validate(value) if isinstance(value, dict) else value
+
+    return {
+        name: _ProviderConfig(
+            datacenter_location=config["location"]["value"],
+            datacenter_pue=value_or_range(config["pue"]["value"]),
+            datacenter_wue=value_or_range(config["wue"]["value"]),
+        )
+        for name, config in providers.items()
+    }
+
+
+PROVIDER_CONFIG_MAP = _load_provider_config_map()
