@@ -3,7 +3,8 @@ import warnings
 import pytest
 
 from ecologits.estimations import text_impacts
-from ecologits.tracers.utils import _llm_impacts, llm_impacts
+from ecologits.model_repository import Providers
+from ecologits.tracers.utils import PROVIDER_CONFIG_MAP, _llm_impacts, llm_impacts
 from ecologits.utils.range_value import RangeValue
 
 
@@ -67,3 +68,10 @@ def test_internal_and_estimation_calls_do_not_emit_deprecation_warnings():
 
     assert not traced.has_errors
     assert estimated == traced
+
+
+def test_provider_config_map_loads_providers_json():
+    assert set(PROVIDER_CONFIG_MAP) == {p.value for p in Providers}
+    assert PROVIDER_CONFIG_MAP["huggingface_hub"].datacenter_wue == RangeValue(min=0.13, max=0.999)
+    assert PROVIDER_CONFIG_MAP["mistralai"].datacenter_location == "SWE"
+    assert PROVIDER_CONFIG_MAP["openai"].datacenter_pue == 1.2

@@ -1,0 +1,138 @@
+{
+    "providers": {
+        "anthropic": {
+            "location": {
+                "value": "USA",
+                "sources": [
+                    "https://privacy.anthropic.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers"
+                ]
+            },
+            "pue": {
+                "value": {
+                    "min": 1.09,
+                    "max": 1.14
+                },
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf",
+                    "https://sustainability.aboutamazon.com/products-services/aws-cloud"
+                ]
+            },
+            "wue": {
+                "value": {
+                    "min": 0.13,
+                    "max": 0.999
+                },
+                "sources": [
+                    "https://sustainability.aboutamazon.com/products-services/aws-cloud",
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            }
+        },
+        "cohere": {
+            "location": {
+                "value": "USA",
+                "sources": [
+                    "https://trustcenter.cohere.com/subprocessors"
+                ]
+            },
+            "pue": {
+                "value": 1.09,
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            },
+            "wue": {
+                "value": 0.999,
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            }
+        },
+        "google_genai": {
+            "location": {
+                "value": "USA",
+                "sources": []
+            },
+            "pue": {
+                "value": 1.09,
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            },
+            "wue": {
+                "value": 0.999,
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            }
+        },
+        "huggingface_hub": {
+            "location": {
+                "value": "USA",
+                "sources": [
+                    "https://cdn-media.huggingface.co/landing/assets/Subprocessors.pdf"
+                ]
+            },
+            "pue": {
+                "value": {
+                    "min": 1.09,
+                    "max": 1.14
+                },
+                "sources": [
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf",
+                    "https://sustainability.aboutamazon.com/products-services/aws-cloud"
+                ]
+            },
+            "wue": {
+                "value": {
+                    "min": 0.13,
+                    "max": 0.999
+                },
+                "sources": [
+                    "https://sustainability.aboutamazon.com/products-services/aws-cloud",
+                    "https://www.gstatic.com/gumdrop/sustainability/google-2025-environmental-report.pdf"
+                ]
+            }
+        },
+        "mistralai": {
+            "location": {
+                "value": "SWE",
+                "sources": [
+                    "https://trust.mistral.ai/subprocessors"
+                ]
+            },
+            "pue": {
+                "value": 1.16,
+                "sources": [
+                    "https://datacenters.microsoft.com/sustainability/efficiency/"
+                ]
+            },
+            "wue": {
+                "value": 0.09,
+                "sources": [
+                    "https://datacenters.microsoft.com/sustainability/efficiency/"
+                ]
+            }
+        },
+        "openai": {
+            "location": {
+                "value": "USA",
+                "sources": [
+                    "https://openai.com/policies/sub-processor-list/"
+                ]
+            },
+            "pue": {
+                "value": 1.2,
+                "sources": [
+                    "https://datacenters.microsoft.com/sustainability/efficiency/"
+                ]
+            },
+            "wue": {
+                "value": 0.569,
+                "sources": [
+                    "https://datacenters.microsoft.com/sustainability/efficiency/"
+                ]
+            }
+        }
+    }
+}
