@@ -1,3 +1,6 @@
+import asyncio
+import inspect
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -5,6 +8,7 @@ from opentelemetry import metrics
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
+from ecologits import EcoLogits
 from ecologits.impacts.modeling import GWP, PE, ADPe, Energy
 from ecologits.tracers.utils import ImpactsOutput
 from ecologits.utils.opentelemetry import OpenTelemetry, OpenTelemetryLabels, get_current_labels
@@ -246,6 +250,27 @@ def test_otel_labels_context_basic_functionality():
         assert labels == {"user_id": "user123", "experiment": "test"}
 
     # Test after context - should be empty again
+    assert get_current_labels() == {}
+
+
+@pytest.mark.asyncio
+async def test_label_decorator_preserves_labels_for_marked_coroutines(monkeypatch):
+    monkeypatch.setattr(EcoLogits.config, "opentelemetry", object())
+
+    async def read_labels():
+        return get_current_labels()
+
+    def marked_callable():
+        return read_labels()
+
+    # Match the coroutine marker used by adapters such as asgiref.sync.sync_to_async.
+    if sys.version_info < (3, 12):
+        marked_callable._is_coroutine = asyncio.coroutines._is_coroutine  # ty: ignore[missing-attribute]
+    else:
+        inspect.markcoroutinefunction(marked_callable)
+
+    decorated = EcoLogits.label(task="summary")(marked_callable)
+    assert await decorated() == {"task": "summary"}
     assert get_current_labels() == {}
 
 

@@ -1,6 +1,6 @@
-import inspect
+import sys
 from functools import wraps
-from typing import Any, Callable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Optional
 
 from opentelemetry import context, metrics
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
@@ -10,6 +10,12 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from ecologits.log import logger
 from ecologits.tracers.utils import ImpactsOutput
 from ecologits.utils.range_value import RangeValue
+
+# Python 3.11 needs asyncio to recognize callables marked as coroutines by async adapters.
+if TYPE_CHECKING or sys.version_info >= (3, 12):
+    from inspect import iscoroutinefunction
+else:
+    from asyncio import iscoroutinefunction
 
 # Create a context key for your labels
 _LABELS_KEY = context.create_key("ecologits_labels")
@@ -37,7 +43,7 @@ class OpenTelemetryLabels:
         self._cleanup_context()
 
     def __call__(self, func: Callable) -> Callable:
-        if inspect.iscoroutinefunction(func):
+        if iscoroutinefunction(func):
             @wraps(func)
             async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
                 with self:
