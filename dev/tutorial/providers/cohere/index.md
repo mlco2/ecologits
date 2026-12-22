@@ -37,6 +37,7 @@ EcoLogits.init(providers=["cohere"])
 client = Client(api_key="<COHERE_API_KEY>")
 
 response = client.chat(
+    model="command-r7b-12-2024",
     message="Tell me a funny joke!", 
     max_tokens=100
 )
@@ -57,6 +58,7 @@ client = AsyncClient(api_key="<COHERE_API_KEY>")
 
 async def main() -> None:
     response = await client.chat(
+        model="command-r7b-12-2024",
         message="Tell me a funny joke!", 
         max_tokens=100
     )
@@ -82,6 +84,7 @@ EcoLogits.init(providers=["cohere"])
 client = Client(api_key="<COHERE_API_KEY>")
 
 stream = client.chat_stream(
+    model="command-r7b-12-2024",
     message="Tell me a funny joke!", 
     max_tokens=100
 )
@@ -104,6 +107,7 @@ client = AsyncClient(api_key="<COHERE_API_KEY>")
 
 async def main() -> None:
     stream = client.chat_stream(
+        model="command-r7b-12-2024",
         message="Tell me a funny joke!", 
         max_tokens=100
     )

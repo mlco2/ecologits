@@ -39,7 +39,7 @@ client = Anthropic(api_key="<ANTHROPIC_API_KEY>")
 response = client.messages.create(
     max_tokens=100,
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-    model="claude-3-haiku-20240307",
+    model="claude-haiku-5-5",
 )
 
 # Get estimated environmental impacts of the inference
@@ -60,7 +60,7 @@ async def main() -> None:
     response = await client.messages.create(
         max_tokens=100,
         messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-        model="claude-3-haiku-20240307",
+        model="claude-haiku-5-5",
     )
 
     # Get estimated environmental impacts of the inference
@@ -86,7 +86,7 @@ client = Anthropic(api_key="<ANTHROPIC_API_KEY>")
 with client.messages.stream(
     max_tokens=100,
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-    model="claude-3-haiku-20240307",
+    model="claude-haiku-5-5",
 ) as stream:
     for text in stream.text_stream:
         pass
@@ -108,7 +108,7 @@ async def main() -> None:
     async with client.messages.stream(
         max_tokens=100,
         messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-        model="claude-3-haiku-20240307",
+        model="claude-haiku-5-5",
     ) as stream:
         async for text in stream.text_stream:
             pass
@@ -132,7 +132,7 @@ client = Anthropic(api_key="<ANTHROPIC_API_KEY>")
 with client.messages.create(
     max_tokens=100,
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-    model="claude-haiku-4-5",
+    model="claude-haiku-5-5",
     stream=True,
 ) as stream:
     for event in stream:

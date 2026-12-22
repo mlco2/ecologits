@@ -39,7 +39,7 @@ EcoLogits.init(providers=["google_genai"])
 # Make generate content request
 client = genai.Client()
 response = client.models.generate_content( # (1)!
-    model="gemini-2.0-flash-001",
+    model="gemini-4-hydrogen",
     contents="Tell me a joke!"
 )
 
@@ -50,7 +50,7 @@ print(response.impacts)
 1. Also compatible with the "chat API", see example below:
 
    ```python
-   chat = client.chats.create(model='gemini-2.0-flash-001')
+   chat = client.chats.create(model='gemini-4-hydrogen')
    response = chat.send_message('Tell me a joke!')
    print(response.impacts)
    ```
@@ -67,7 +67,7 @@ EcoLogits.init(providers=["google_genai"])
 async def main() -> None:
     client = genai.Client()
     response = await client.aio.models.generate_content( # (1)!
-        model="gemini-2.0-flash-001",
+        model="gemini-4-hydrogen",
         contents="Tell me a joke!"
     )
 
@@ -80,7 +80,7 @@ asyncio.run(main())
 1. Also compatible with the "chat API", see example below:
 
    ```python
-   chat = client.aio.chats.create(model='gemini-2.0-flash-001')
+   chat = client.aio.chats.create(model='gemini-4-hydrogen')
    response = await chat.send_message('Tell me a joke!')
    print(response.impacts)
    ```
@@ -99,7 +99,7 @@ EcoLogits.init(providers=["google_genai"])
 # Make generate content request
 client = genai.Client()
 stream = client.models.generate_content_stream( # (1)!
-    model="gemini-2.0-flash-001",
+    model="gemini-4-hydrogen",
     contents="Tell me a joke!"
 )
 
@@ -112,7 +112,7 @@ for chunk in stream:
 1. Also compatible with the "chat API", see example below:
 
    ```python
-   chat = client.chats.create(model='gemini-2.0-flash-001')
+   chat = client.chats.create(model='gemini-4-hydrogen')
    stream = chat.send_message_stream("Tell me long a joke!")
    for chunk in stream:
        if chunk.impacts is not None:
@@ -132,7 +132,7 @@ async def main() -> None:
 # Make generate content request
     client = genai.Client()
     stream = await client.aio.models.generate_content_stream( # (1)!
-        model="gemini-2.0-flash-001",
+        model="gemini-4-hydrogen",
         contents="Tell me a joke!"
     )
 
@@ -147,7 +147,7 @@ asyncio.run(main())
 1. Also compatible with the "chat API", see example below:
 
    ```python
-   chat = client.aio.chats.create(model='gemini-2.0-flash-001')
+   chat = client.aio.chats.create(model='gemini-4-hydrogen')
    stream = await chat.send_message_stream("Tell me long a joke!")
    async for chunk in stream:
        if chunk.impacts is not None:

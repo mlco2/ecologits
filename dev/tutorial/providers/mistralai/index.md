@@ -42,7 +42,7 @@ response = client.chat.complete(
     messages=[
         {"role": "user", "content": "Tell me a funny joke!"}
     ],
-    model="mistral-tiny"
+    model="ministral-3b-latest"
 )
 
 # Get estimated environmental impacts of the inference
@@ -64,7 +64,7 @@ async def main() -> None:
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ],
-        model="mistral-tiny"
+        model="ministral-3b-latest"
     )
 
     # Get estimated environmental impacts of the inference
@@ -91,7 +91,7 @@ stream = client.chat.stream(
     messages=[
         {"role": "user", "content": "Tell me a funny joke!"}
     ],
-    model="mistral-tiny"
+    model="ministral-3b-latest"
 )
 
 for chunk in stream:
@@ -114,7 +114,7 @@ async def main() -> None:
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ],
-        model="mistral-tiny"
+        model="ministral-3b-latest"
     )
 
     async for chunk in stream:

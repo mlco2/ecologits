@@ -39,7 +39,7 @@ EcoLogits.init(providers=["openai"])
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[
         {"role": "user", "content": "Tell me a funny joke!"}
     ]
@@ -61,7 +61,7 @@ client = AsyncOpenAI(api_key="<OPENAI_API_KEY>")
 
 async def main() -> None:
     response = await client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ]
@@ -88,7 +88,7 @@ EcoLogits.init(providers=["openai"])
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 stream = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[{"role": "user", "content": "Hello World!"}],
     stream=True
 )
@@ -110,7 +110,7 @@ client = AsyncOpenAI(api_key="<OPENAI_API_KEY>")
 
 async def main() -> None:
     stream = await client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ],
@@ -141,7 +141,7 @@ EcoLogits.init(providers=["openai"])
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 response = client.responses.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     input="Tell me a funny joke!"
 )
 
@@ -161,7 +161,7 @@ client = AsyncOpenAI(api_key="<OPENAI_API_KEY>")
 
 async def main() -> None:
     response = await client.responses.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         input="Tell me a funny joke!"
     )
 
@@ -186,7 +186,7 @@ EcoLogits.init(providers=["openai"])
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 stream = client.responses.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     input="Tell me a funny joke!",
     stream=True
 )
@@ -209,7 +209,7 @@ client = AsyncOpenAI(api_key="<OPENAI_API_KEY>")
 
 async def main() -> None:
     stream = await client.responses.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         input="Tell me a funny joke!",
         stream=True
     )
@@ -238,7 +238,7 @@ from openai import OpenAI
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 with EcoLogits.track_impacts(providers=["openai"]) as tracker, client.chat.completions.stream(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
 ) as stream:
     stream.get_final_completion()
@@ -248,7 +248,7 @@ print(tracker.impacts)
 
 ## Compatibility with Azure OpenAI
 
-EcoLogits is also compatible with .
+EcoLogits is also compatible with . Set `OPENAI_API_VERSION` to an API version supported by your deployment and name the deployment `gpt-6-luna` to match the example below.
 
 ```python
 import os
@@ -261,12 +261,12 @@ EcoLogits.init(providers=["openai"])
 client = AzureOpenAI(
     azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT"), 
     api_key=os.getenv("AZURE_OPENAI_API_KEY"),  
-    api_version="2024-02-01"
+    api_version=os.environ["OPENAI_API_VERSION"]
 )
 
 
 response = client.chat.completions.create(
-    model="gpt-35-turbo",
+    model="gpt-6-luna",
     messages=[
         {"role": "user", "content": "Tell me a funny joke!"}
     ]

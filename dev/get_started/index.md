@@ -45,7 +45,7 @@ EcoLogits.init(providers=["openai"])
 client = OpenAI(api_key="<OPENAI_API_KEY>")
 
 response = client.chat.completions.create( # (1)!
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[
         {"role": "user", "content": "Tell me a funny joke!"}
     ]
@@ -69,7 +69,7 @@ if response.impacts.has_errors:
 1. You don't need to change your code when making a request! 🎉
 2. Total estimated energy consumption for the request in kilowatt-hour (kWh). You can expect an interval, see [example here](<https://ecologits.ai/latest/tutorial/impacts/index.md#example-with-a-rangevalue>).
 3. Total estimated greenhouse gas emissions for the request in kilogram of CO2 equivalent (kgCO2eq). You can expect an interval, see [example here](<https://ecologits.ai/latest/tutorial/impacts/index.md#example-with-a-rangevalue>).
-4. For `gpt-4o-mini`, you can expect two warnings: [`model-arch-not-released`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-not-released>) and [`model-arch-multimodal`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-multimodal>).
+4. For `gpt-6-luna`, you can expect two warnings: [`model-arch-not-released`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-not-released>) and [`model-arch-multimodal`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-multimodal>).
 5. On this example you shouldn't get any error.
 
 ```python
@@ -84,7 +84,7 @@ client = Anthropic(api_key="<ANTHROPIC_API_KEY>")
 response = client.messages.create( # (1)!
     max_tokens=100,
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-    model="claude-3-haiku-20240307",
+    model="claude-haiku-5-5",
 )
 
 # Get estimated environmental impacts of the inference
@@ -105,7 +105,7 @@ if response.impacts.has_errors:
 1. You don't need to change your code when making a request! 🎉
 2. Total estimated energy consumption for the request in kilowatt-hour (kWh). You can expect an interval, see [example here](<https://ecologits.ai/latest/tutorial/impacts/index.md#example-with-a-rangevalue>).
 3. Total estimated greenhouse gas emissions for the request in kilogram of CO2 equivalent (kgCO2eq). You can expect an interval, see [example here](<https://ecologits.ai/latest/tutorial/impacts/index.md#example-with-a-rangevalue>).
-4. For `claude-3-haiku-20240307`, you can expect a [`model-arch-not-released`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-not-released>) warning.
+4. For `claude-haiku-5-5`, you can expect a [`model-arch-not-released`](<https://ecologits.ai/latest/tutorial/warnings_and_errors/index.md#model-arch-not-released>) warning.
 5. On this example you shouldn't get any error.
 
 ```python
@@ -115,10 +115,10 @@ from huggingface_hub import InferenceClient
 # Initialize EcoLogits
 EcoLogits.init(providers=["huggingface_hub"])
 
-client = InferenceClient(model="meta-llama/Meta-Llama-3.1-8B")
+client = InferenceClient(model="openai/gpt-oss-20b")
 response = client.chat_completion( # (1)!
     messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-    max_tokens=15
+    max_tokens=1024
 )
 
 # Get estimated environmental impacts of the inference

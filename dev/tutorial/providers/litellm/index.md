@@ -25,7 +25,7 @@ This installation command ensures that EcoLogits is set up with the specific lib
 
 ## Model names
 
-EcoLogits finds the model from the name in the LiteLLM response, such as `gpt-4o` or `mistral/mistral-large-latest`. It looks for:
+EcoLogits finds the model from the name in the LiteLLM response, such as `gpt-6-luna` or `mistral/ministral-3b-latest`. It looks for:
 
 1. The exact model name, including the known aliases.
 2. The name without host details: Bedrock regions, vendor prefixes and version suffixes, and Vertex `@` versions. For example, `us.anthropic.claude-opus-4-6-v1` becomes `claude-opus-4-6`, and `mistral-medium-3@001` becomes `mistral-medium-3`.
@@ -50,7 +50,7 @@ import litellm
 EcoLogits.init(providers=["litellm"])
 
 response = litellm.completion(
-    model="gpt-4o-2024-05-13",
+    model="gpt-6-luna",
     messages=[{ "content": "Hello, how are you?","role": "user"}]
 )
 
@@ -68,7 +68,7 @@ EcoLogits.init(providers=["litellm"])
 
 async def main() -> None:
     response = await litellm.acompletion(
-        model="gpt-3.5-turbo",
+        model="gpt-6-luna",
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ]
@@ -93,7 +93,7 @@ import litellm
 EcoLogits.init(providers=["litellm"])
 
 stream = litellm.completion(
-    model="gpt-3.5-turbo",
+    model="gpt-6-luna",
     messages=[{"role": "user", "content": "Hello World!"}],
     stream=True
 )
@@ -113,7 +113,7 @@ EcoLogits.init(providers=["litellm"])
 
 async def main() -> None:
     stream = await litellm.acompletion(
-        model="gpt-3.5-turbo",
+        model="gpt-6-luna",
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ], 
