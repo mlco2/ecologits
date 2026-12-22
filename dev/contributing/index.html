@@ -809,6 +809,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#type-checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type checking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#code-formatting-and-pre-commit" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3246,6 +3257,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#type-checking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type checking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#code-formatting-and-pre-commit" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3468,10 +3490,15 @@
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Serve the documentation at localhost:8000</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>make<span class="w"> </span>serve-docs
 </span></code></pre></div>
+<h3 id="type-checking">Type checking<a class="headerlink" href="#type-checking" title="Permanent link">&para;</a></h3>
+<p>The pre-commit hook checks the <code>ecologits</code> package with ty. To run the same check with all provider SDKs installed, use the following command.</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--locked<span class="w"> </span>--all-extras<span class="w"> </span>ty<span class="w"> </span>check
+</span></code></pre></div>
+<p>Tests and scripts are outside the default check. To inspect type errors in tests, append <code>tests</code> to the command.</p>
 <h3 id="code-formatting-and-pre-commit">Code formatting and pre-commit<a class="headerlink" href="#code-formatting-and-pre-commit" title="Permanent link">&para;</a></h3>
 <p>Before pushing your work, run the pre-commit hook that will check and lint your code.</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Run all checks before commit</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>make<span class="w"> </span>pre-commit
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Run all checks before commit</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>make<span class="w"> </span>pre-commit
 </span></code></pre></div>
 <h3 id="commit-and-push-your-changes">Commit and push your changes<a class="headerlink" href="#commit-and-push-your-changes" title="Permanent link">&para;</a></h3>
 <p>Commit your changes, push your branch to GitHub, and create a pull request.</p>
