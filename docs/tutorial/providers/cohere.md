@@ -38,6 +38,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     client = Client(api_key="<COHERE_API_KEY>")
     
     response = client.chat(
+        model="command-r7b-12-2024",
         message="Tell me a funny joke!", 
         max_tokens=100
     )
@@ -60,6 +61,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     
     async def main() -> None:
         response = await client.chat(
+            model="command-r7b-12-2024",
             message="Tell me a funny joke!", 
             max_tokens=100
         )
@@ -87,6 +89,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     client = Client(api_key="<COHERE_API_KEY>")
     
     stream = client.chat_stream(
+        model="command-r7b-12-2024",
         message="Tell me a funny joke!", 
         max_tokens=100
     )
@@ -111,6 +114,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     
     async def main() -> None:
         stream = client.chat_stream(
+            model="command-r7b-12-2024",
             message="Tell me a funny joke!", 
             max_tokens=100
         )

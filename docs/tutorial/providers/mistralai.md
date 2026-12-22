@@ -45,7 +45,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ],
-        model="mistral-tiny"
+        model="ministral-3b-latest"
     )
     
     # Get estimated environmental impacts of the inference
@@ -69,7 +69,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
             messages=[
                 {"role": "user", "content": "Tell me a funny joke!"}
             ],
-            model="mistral-tiny"
+            model="ministral-3b-latest"
         )
         
         # Get estimated environmental impacts of the inference
@@ -99,7 +99,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
         messages=[
             {"role": "user", "content": "Tell me a funny joke!"}
         ],
-        model="mistral-tiny"
+        model="ministral-3b-latest"
     )
     
     for chunk in stream:
@@ -124,7 +124,7 @@ Integrating EcoLogits with your applications does not alter the standard outputs
             messages=[
                 {"role": "user", "content": "Tell me a funny joke!"}
             ],
-            model="mistral-tiny"
+            model="ministral-3b-latest"
         )
         
         async for chunk in stream:
