@@ -33,7 +33,7 @@ client = OpenAI()
 
 # All requests will log ecologits metrics
 response = client.chat.completions.create(
-    model="gpt-4o-mini",
+    model="gpt-6-luna",
     messages=[{"role": "user", "content": "Tell me a funny joke!"}]
 )
 ```
@@ -86,7 +86,7 @@ client = OpenAI()
 
 with EcoLogits.label(my_custom_label="test"): # (1)! 
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[{"role": "user", "content": "Tell me a funny joke"}]
     )
 ```
@@ -108,7 +108,7 @@ client = OpenAI()
 @EcoLogits.label(task="summarization")  # (1)! 
 def summarize(text: str) -> str:
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[{"role": "user", "content": f"Summarize this:\n\n{text}"}]
     )
     return response.choices[0].message.content

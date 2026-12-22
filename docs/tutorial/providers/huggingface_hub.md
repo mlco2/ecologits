@@ -24,6 +24,8 @@ pip install "ecologits[huggingface-hub]"
 
 ## Chat Completions
 
+The examples use [`openai/gpt-oss-20b`](https://huggingface.co/openai/gpt-oss-20b), a compact open-weight model with 3.6 billion active parameters. The output token limit leaves room for reasoning before the final answer.
+
 ### Example
 
 Integrating EcoLogits with your applications does not alter the standard outputs from the API responses. Instead, it enriches them by adding the `Impacts` object, which contains detailed environmental impact data.
@@ -37,10 +39,10 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     # Initialize EcoLogits
     EcoLogits.init(providers=["huggingface_hub"])
     
-    client = InferenceClient(model="meta-llama/Meta-Llama-3.1-8B")
+    client = InferenceClient(model="openai/gpt-oss-20b")
     response = client.chat_completion(
         messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-        max_tokens=15
+        max_tokens=1024
     )
     
     # Get estimated environmental impacts of the inference
@@ -57,12 +59,12 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     # Initialize EcoLogits
     EcoLogits.init(providers=["huggingface_hub"])
     
-    client = AsyncInferenceClient(model="meta-llama/Meta-Llama-3.1-8B")
+    client = AsyncInferenceClient(model="openai/gpt-oss-20b")
     
     async def main() -> None:
         response = await client.chat_completion(
             messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-            max_tokens=15
+            max_tokens=1024
         )
         
         # Get estimated environmental impacts of the inference
@@ -86,10 +88,10 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     # Initialize EcoLogits
     EcoLogits.init(providers=["huggingface_hub"])
     
-    client = InferenceClient(model="meta-llama/Meta-Llama-3.1-8B")
+    client = InferenceClient(model="openai/gpt-oss-20b")
     stream = client.chat_completion(
         messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-        max_tokens=15,
+        max_tokens=1024,
         stream=True
     )
     
@@ -108,12 +110,12 @@ Integrating EcoLogits with your applications does not alter the standard outputs
     # Initialize EcoLogits
     EcoLogits.init(providers=["huggingface_hub"])
     
-    client = AsyncInferenceClient(model="meta-llama/Meta-Llama-3.1-8B")
+    client = AsyncInferenceClient(model="openai/gpt-oss-20b")
     
     async def main() -> None:
         stream = await client.chat_completion(
             messages=[{"role": "user", "content": "Tell me a funny joke!"}],
-            max_tokens=15,
+            max_tokens=1024,
             stream=True
         )
         
