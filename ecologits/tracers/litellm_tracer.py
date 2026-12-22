@@ -8,12 +8,12 @@ from litellm import AsyncCompletions, Completions
 from litellm.types.utils import ModelResponse
 from litellm.utils import CustomStreamWrapper
 from rapidfuzz import fuzz, process
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
 from ecologits.model_repository import Providers, models
 from ecologits.status_messages import ModelNameFuzzyMatchWarning
-from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, _llm_impacts
+from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, WrappedMethod, _llm_impacts
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
 PROVIDER = "litellm"
@@ -124,7 +124,7 @@ def litellm_chat_wrapper(
     instance: Completions,
     args: Any,
     kwargs: Any
-) -> Union[ChatCompletion, CustomStreamWrapper]:
+) -> Union[ChatCompletion, CustomStreamWrapper, ImpactsStream]:
     """
     Function that wraps a LiteLLM answer with computed impacts
 
@@ -160,7 +160,7 @@ def litellm_chat_wrapper_stream(
             token_count += 1
         request_latency = time.perf_counter() - timer_start
 
-        model_match, impacts = _litellm_impacts(chunk.model, token_count, request_latency)
+        model_match, impacts = _litellm_impacts(chunk.model or "", token_count, request_latency)
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
                     and hasattr(chunk, "usage") \
@@ -216,7 +216,7 @@ async def litellm_async_chat_wrapper(
         instance: AsyncCompletions,
         args: Any,
         kwargs: Any
-) -> Union[ChatCompletion, CustomStreamWrapper]:
+) -> Union[ChatCompletion, CustomStreamWrapper, AsyncImpactsStream]:
     """
     Function that wraps a LiteLLM answer with computed impacts in async mode
 
@@ -281,7 +281,7 @@ async def litellm_async_chat_wrapper_stream(
         if i > 0 and chunk.choices[0].finish_reason is None:
             token_count += 1
         request_latency = time.perf_counter() - timer_start
-        model_match, impacts = _litellm_impacts(chunk.model, token_count, request_latency)
+        model_match, impacts = _litellm_impacts(chunk.model or "", token_count, request_latency)
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
                     and hasattr(chunk, "usage") \
@@ -310,7 +310,7 @@ class LiteLLMInstrumentor:
     """
 
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": litellm,
                 "name": "completion",

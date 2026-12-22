@@ -4,10 +4,10 @@ from typing import Any, Callable, Optional
 
 from google.genai.models import AsyncModels, Models
 from google.genai.types import GenerateContentResponse as _GenerateContentResponse
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits import EcoLogits
-from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, _llm_impacts
+from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, WrappedMethod, _llm_impacts
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
 PROVIDER = "google_genai"
@@ -119,17 +119,20 @@ def _stream_generator(
     # The SDK sends the request on the first iteration.
     timer_start = time.perf_counter()
     for chunk in stream:
-        if chunk.candidates[0].finish_reason is None:
+        usage = chunk.usage_metadata
+        if (
+            not chunk.candidates
+            or chunk.candidates[0].finish_reason is None
+            or usage is None
+            or usage.candidates_token_count is None
+        ):
             yield GenerateContentResponse.model_construct(**dict(chunk), impacts=None)
 
         else:
             request_latency = time.perf_counter() - timer_start
             model_name = kwargs["model"]
-            input_tokens = chunk.usage_metadata.prompt_token_count
-            output_tokens = (
-                chunk.usage_metadata.candidates_token_count
-                + (chunk.usage_metadata.thoughts_token_count or 0)
-            )
+            input_tokens = usage.prompt_token_count
+            output_tokens = usage.candidates_token_count + (usage.thoughts_token_count or 0)
             impacts = _llm_impacts(
                 provider=PROVIDER,
                 model_name=model_name,
@@ -138,7 +141,7 @@ def _stream_generator(
                 electricity_mix_zone=EcoLogits.config.electricity_mix_zone,
             )
             if impacts is not None:
-                if EcoLogits.config.opentelemetry:
+                if EcoLogits.config.opentelemetry and input_tokens is not None:
                     EcoLogits.config.opentelemetry.record_request(
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
@@ -220,16 +223,19 @@ async def _generator(
     # The SDK sends the request on the first iteration.
     timer_start = time.perf_counter()
     async for chunk in stream:
-        if chunk.candidates[0].finish_reason is None:
+        usage = chunk.usage_metadata
+        if (
+            not chunk.candidates
+            or chunk.candidates[0].finish_reason is None
+            or usage is None
+            or usage.candidates_token_count is None
+        ):
             yield GenerateContentResponse.model_construct(**dict(chunk), impacts=None)
 
         else:
             request_latency = time.perf_counter() - timer_start
-            input_tokens = chunk.usage_metadata.prompt_token_count
-            output_tokens = (
-                chunk.usage_metadata.candidates_token_count
-                + (chunk.usage_metadata.thoughts_token_count or 0)
-            )
+            input_tokens = usage.prompt_token_count
+            output_tokens = usage.candidates_token_count + (usage.thoughts_token_count or 0)
             impacts = _llm_impacts(
                 provider=PROVIDER,
                 model_name=model_name,
@@ -238,7 +244,7 @@ async def _generator(
                 electricity_mix_zone=EcoLogits.config.electricity_mix_zone,
             )
             if impacts is not None:
-                if EcoLogits.config.opentelemetry:
+                if EcoLogits.config.opentelemetry and input_tokens is not None:
                     EcoLogits.config.opentelemetry.record_request(
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
@@ -285,7 +291,7 @@ class GoogleGenaiInstrumentor:
     """
 
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": "google.genai.models",
                 "name": "Models.generate_content",

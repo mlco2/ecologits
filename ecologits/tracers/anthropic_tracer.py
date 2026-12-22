@@ -8,13 +8,14 @@ from anthropic.lib.streaming import AsyncMessageStream as _AsyncMessageStream
 from anthropic.lib.streaming import MessageStream as _MessageStream
 from anthropic.types import Message as _Message
 from typing_extensions import override
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
 from ecologits.tracers.utils import (
     AsyncImpactsStream,
     ImpactsOutput,
     ImpactsStream,
+    WrappedMethod,
     _llm_impacts,
     is_raw_response_request,
 )
@@ -44,7 +45,7 @@ class MessageStream(_MessageStream):
     impacts_trackers: tuple[ImpactsTracker, ...] = ()
 
     @override
-    def __stream__(self) -> Iterator[Any]:  # type: ignore[misc]
+    def __stream__(self) -> Iterator[Any]:
         for event in _stream_events(super().__stream__(), time.perf_counter(), self.impacts_trackers):
             if event.type == "message_stop":
                 self.impacts = event.impacts
@@ -59,7 +60,7 @@ class AsyncMessageStream(_AsyncMessageStream):
     impacts_trackers: tuple[ImpactsTracker, ...] = ()
 
     @override
-    async def __stream__(self) -> AsyncIterator[Any]:  # type: ignore[misc]
+    async def __stream__(self) -> AsyncIterator[Any]:
         async for event in _async_stream_events(super().__stream__(), time.perf_counter(), self.impacts_trackers):
             if event.type == "message_stop":
                 self.impacts = event.impacts
@@ -190,7 +191,7 @@ async def _async_stream_events(
 
 def anthropic_chat_wrapper(
     wrapped: Callable, instance: Anthropic, args: Any, kwargs: Any  # noqa: ARG001
-) -> Message:
+) -> Message | ImpactsStream:
     """
     Function that wraps an Anthropic answer with computed impacts
 
@@ -240,7 +241,7 @@ def anthropic_chat_wrapper(
 
 async def anthropic_async_chat_wrapper(
     wrapped: Callable, instance: AsyncAnthropic, args: Any, kwargs: Any  # noqa: ARG001
-) -> Message:
+) -> Message | AsyncImpactsStream:
     """
     Function that wraps an Anthropic answer with computed impacts in async mode
 
@@ -339,7 +340,7 @@ class AnthropicInstrumentor:
     Instrumentor initialized by EcoLogits to automatically wrap all Anthropic calls
     """
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": "anthropic.resources",
                 "name": "Messages.create",

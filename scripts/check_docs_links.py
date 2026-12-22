@@ -228,7 +228,7 @@ def collect_checks(site_root: Path) -> list[tuple[Path, str, str, str]]:
                     tag.get("rel") or []
                 ):
                     continue
-                url = tag[attr].strip()
+                url = str(tag[attr]).strip()
                 if url.startswith(IGNORE_EXTERNAL_PREFIXES) or url.startswith("data:"):
                     continue
                 if url.startswith(("http://", "https://", "//")):

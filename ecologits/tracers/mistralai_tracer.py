@@ -1,15 +1,15 @@
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Iterable, Iterator
 from importlib.util import find_spec
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
-from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, _llm_impacts
+from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, WrappedMethod, _llm_impacts
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
-if find_spec("mistralai.chat") is not None:
+if not TYPE_CHECKING and find_spec("mistralai.chat") is not None:
     from mistralai.chat import Chat
     from mistralai.models import ChatCompletionResponse as _ChatCompletionResponse
     from mistralai.models import CompletionChunk as _CompletionChunk
@@ -126,12 +126,17 @@ def _stream_generator(
             electricity_mix_zone=EcoLogits.config.electricity_mix_zone
         )
         if impacts is not None:
-            if EcoLogits.config.opentelemetry \
-                and chunk.data.choices[0].finish_reason is not None:
-
+            usage = chunk.data.usage
+            if (
+                EcoLogits.config.opentelemetry
+                and chunk.data.choices[0].finish_reason is not None
+                and usage is not None
+                and usage.prompt_tokens is not None
+                and usage.completion_tokens is not None
+            ):
                 EcoLogits.config.opentelemetry.record_request(
-                    input_tokens=chunk.data.usage.prompt_tokens,
-                    output_tokens=chunk.data.usage.completion_tokens,
+                    input_tokens=usage.prompt_tokens,
+                    output_tokens=usage.completion_tokens,
                     request_latency=request_latency,
                     impacts=impacts,
                     provider=PROVIDER,
@@ -203,7 +208,7 @@ async def _generator(
     token_count = 0
     impacts: ImpactsOutput | None = None
     async for chunk in stream:
-        if chunk.data.usage is not None:
+        if chunk.data.usage is not None and chunk.data.usage.completion_tokens is not None:
             token_count = chunk.data.usage.completion_tokens
         request_latency = time.perf_counter() - timer_start
         model_name = chunk.data.model
@@ -215,12 +220,17 @@ async def _generator(
             electricity_mix_zone=EcoLogits.config.electricity_mix_zone
         )
         if impacts is not None:
-            if EcoLogits.config.opentelemetry \
-                and chunk.data.choices[0].finish_reason is not None:
-
+            usage = chunk.data.usage
+            if (
+                EcoLogits.config.opentelemetry
+                and chunk.data.choices[0].finish_reason is not None
+                and usage is not None
+                and usage.prompt_tokens is not None
+                and usage.completion_tokens is not None
+            ):
                 EcoLogits.config.opentelemetry.record_request(
-                    input_tokens=chunk.data.usage.prompt_tokens,
-                    output_tokens=chunk.data.usage.completion_tokens,
+                    input_tokens=usage.prompt_tokens,
+                    output_tokens=usage.completion_tokens,
                     request_latency=request_latency,
                     impacts=impacts,
                     provider=PROVIDER,
@@ -241,7 +251,7 @@ async def mistralai_async_chat_wrapper_stream(
     instance: Chat,  # noqa: ARG001
     args: Any,
     kwargs: Any,
-) -> AsyncGenerator[CompletionEvent, None]:
+) -> AsyncIterator[CompletionEvent]:
     """
     Function that wraps a MistralAI answer with computed impacts in streaming and async mode
 
@@ -252,7 +262,7 @@ async def mistralai_async_chat_wrapper_stream(
         kwargs: Keyword arguments of the callable
 
     Returns:
-        A wrapped `AsyncGenerator[CompletionEvent, None]` with impacts
+        A wrapped `AsyncIterator[CompletionEvent]` with impacts
     """
     if not is_tracking_enabled(PROVIDER):
         return await wrapped(*args, **kwargs)
@@ -267,7 +277,7 @@ class MistralAIInstrumentor:
     Instrumentor initialized by EcoLogits to automatically wrap all MistralAI calls
     """
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": Chat.__module__,
                 "name": "Chat.complete",
