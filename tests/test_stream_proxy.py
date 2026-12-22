@@ -66,6 +66,31 @@ def _genai_last_chunk():
     return GenerateContentResponse(candidates=[Candidate(finish_reason=FinishReason.STOP)], usage_metadata=usage)
 
 
+def test_cohere_stream_preserves_event_without_token_counts():
+    event = _cohere_stream_end()
+    event.response.meta.tokens = None
+
+    stream = cohere_tracer._stream_generator(iter([event]), {}, ())
+
+    assert next(stream) is event
+
+
+def test_genai_stream_preserves_chunks_without_candidates_or_usage(monkeypatch, google_genai_client):
+    monkeypatch.setattr(google_genai_tracer, "is_tracking_enabled", lambda provider: True)
+    last = _genai_last_chunk()
+    last.usage_metadata = None
+    chunks = [GenerateContentResponse(), last]
+
+    stream = google_genai_tracer.google_genai_content_stream_wrapper(
+        lambda **kwargs: iter(chunks), google_genai_client.models, (), {"model": "test-model"}
+    )
+
+    first, final = stream
+    assert first.candidates is None
+    assert final.candidates == last.candidates
+    assert first.impacts is None and final.impacts is None
+
+
 @pytest.mark.parametrize(("tracer", "wrapper", "last_event"), [
     (cohere_tracer, cohere_tracer.cohere_stream_chat_wrapper, _cohere_stream_end),
     (google_genai_tracer, google_genai_tracer.google_genai_content_stream_wrapper, _genai_last_chunk),

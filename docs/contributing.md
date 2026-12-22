@@ -86,6 +86,16 @@ You can also serve the documentation locally.
 make serve-docs
 ```
 
+### Type checking
+
+The pre-commit hook runs ty over the package and scripts. To run it separately with the provider SDKs and documentation dependencies installed, use the same command as the hook.
+
+```shell
+uv run --locked --all-extras --group docs ty check
+```
+
+Tests are excluded from the default check. To inspect their outstanding type errors, append `tests` to the command.
+
 ### Code formatting and pre-commit
 
 Before pushing your work, run the pre-commit hook that will check and lint your code.

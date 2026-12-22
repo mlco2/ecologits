@@ -6,10 +6,10 @@ from cohere import AsyncClient, Client
 from cohere.types.non_streamed_chat_response import NonStreamedChatResponse as _NonStreamedChatResponse
 from cohere.types.streamed_chat_response import StreamedChatResponse
 from cohere.types.streamed_chat_response import StreamEndStreamedChatResponse as _StreamEndStreamedChatResponse
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
-from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, _llm_impacts
+from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, WrappedMethod, _llm_impacts
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
 PROVIDER = "cohere"
@@ -163,7 +163,12 @@ def _stream_generator(
     for event in stream:
         if event.event_type == "stream-end":
             request_latency = time.perf_counter() - timer_start
-            output_tokens = event.response.meta.tokens.output_tokens
+            meta = event.response.meta
+            tokens = meta.tokens if meta is not None else None
+            if tokens is None or tokens.output_tokens is None:
+                yield event
+                continue
+            output_tokens = int(tokens.output_tokens)
             impacts = _llm_impacts(
                 provider=PROVIDER,
                 model_name=model_name,
@@ -173,10 +178,10 @@ def _stream_generator(
             )
 
             if impacts is not None:
-                if EcoLogits.config.opentelemetry:
+                if EcoLogits.config.opentelemetry and tokens.input_tokens is not None:
                     EcoLogits.config.opentelemetry.record_request(
-                        input_tokens=event.response.meta.tokens.input_tokens,
-                        output_tokens=event.response.meta.tokens.output_tokens,
+                        input_tokens=int(tokens.input_tokens),
+                        output_tokens=output_tokens,
                         request_latency=request_latency,
                         impacts=impacts,
                         provider=PROVIDER,
@@ -224,7 +229,12 @@ async def _async_stream_generator(
     async for event in stream:
         if event.event_type == "stream-end":
             request_latency = time.perf_counter() - timer_start
-            output_tokens = event.response.meta.tokens.output_tokens
+            meta = event.response.meta
+            tokens = meta.tokens if meta is not None else None
+            if tokens is None or tokens.output_tokens is None:
+                yield event
+                continue
+            output_tokens = int(tokens.output_tokens)
             impacts = _llm_impacts(
                 provider=PROVIDER,
                 model_name=model_name,
@@ -233,10 +243,10 @@ async def _async_stream_generator(
                 electricity_mix_zone=EcoLogits.config.electricity_mix_zone
             )
             if impacts is not None:
-                if EcoLogits.config.opentelemetry:
+                if EcoLogits.config.opentelemetry and tokens.input_tokens is not None:
                     EcoLogits.config.opentelemetry.record_request(
-                        input_tokens=event.response.meta.tokens.input_tokens,
-                        output_tokens=event.response.meta.tokens.output_tokens,
+                        input_tokens=int(tokens.input_tokens),
+                        output_tokens=output_tokens,
                         request_latency=request_latency,
                         impacts=impacts,
                         provider=PROVIDER,
@@ -258,7 +268,7 @@ class CohereInstrumentor:
     """
 
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": "cohere.base_client",
                 "name": "BaseCohere.chat",

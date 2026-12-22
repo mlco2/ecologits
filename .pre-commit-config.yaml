@@ -15,10 +15,14 @@ repos:
   #  hooks:
   #  - id: bandit
   #    exclude: tests/
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 'v1.13.0'
+  - repo: local
     hooks:
-      - id: mypy
+      - id: ty
+        name: ty check
+        entry: uv run --locked --all-extras --group docs ty check
+        language: system
+        pass_filenames: false
+        files: '(^pyproject\.toml$|^uv\.lock$|\.pyi?$)'
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.12.17
     hooks:

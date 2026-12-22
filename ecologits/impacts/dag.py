@@ -1,6 +1,13 @@
 from functools import wraps
 from graphlib import TopologicalSorter
-from typing import Any, Callable
+from typing import Any, Callable, Protocol
+
+
+class _Task(Protocol):
+    __name__: str
+    __annotations__: dict[str, Any]
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
 
 
 class DAG:
@@ -12,7 +19,7 @@ class DAG:
         self.__tasks: dict[str, Callable] = {}
         self.__dependencies: dict[str, set] = {}
 
-    def asset(self, func: Callable) -> Callable:
+    def asset(self, func: _Task) -> Callable:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             return func(*args, **kwargs)

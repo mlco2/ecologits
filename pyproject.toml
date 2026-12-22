@@ -76,8 +76,8 @@ dev = [
     "pytest-asyncio>=0.23.6",
     "numpy>=2.0.0",
     "toml>=0.10.2",
-    "mypy>=1.13.0",
     "setuptools>=84.1.0",
+    "ty>=1.5.0",
 ]
 docs = [
     "zensical>=0.1.1",
@@ -102,24 +102,8 @@ docs = { requires-python = ">=3.11.5" }
 [pytest]
 env_files = [".env"]
 
-[tool.mypy]
-exclude = [
-    "ecologits/impacts/*",
-    "ecologits/tracers/*"
-]
-
-[[tool.mypy.overrides]]
-module = "docs.*"
-ignore_errors = true
-
-[[tool.mypy.overrides]]
-module = "tests.*"
-ignore_errors = true
-
-[[tool.mypy.overrides]]
-module = "requests"
-ignore_missing_imports = true
-
+[tool.ty.src]
+exclude = ["tests"]
 
 [tool.ruff]
 select = [

@@ -1,4 +1,4 @@
-import asyncio
+import inspect
 from functools import wraps
 from typing import Any, Callable, Optional
 
@@ -37,7 +37,7 @@ class OpenTelemetryLabels:
         self._cleanup_context()
 
     def __call__(self, func: Callable) -> Callable:
-        if asyncio.iscoroutinefunction(func):
+        if inspect.iscoroutinefunction(func):
             @wraps(func)
             async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
                 with self:
@@ -52,7 +52,7 @@ class OpenTelemetryLabels:
 
     def _setup_context(self) -> None:
         """Common setup logic for both sync and async."""
-        current_labels = context.get_value(_LABELS_KEY) or {}
+        current_labels = get_current_labels()
         merged_labels = {**current_labels, **self.user_labels}
         new_ctx = context.set_value(_LABELS_KEY, merged_labels)
         self.token = context.attach(new_ctx)
@@ -65,7 +65,8 @@ class OpenTelemetryLabels:
 
 def get_current_labels() -> dict[str, str]:
     """Get labels from current context."""
-    return context.get_value(_LABELS_KEY) or {}
+    labels = context.get_value(_LABELS_KEY)
+    return labels if isinstance(labels, dict) else {}
 
 
 class OpenTelemetry:

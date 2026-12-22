@@ -4,13 +4,13 @@ from dataclasses import asdict, dataclass
 from typing import Any, Callable, Optional, Union
 
 import tiktoken
-from huggingface_hub import AsyncInferenceClient, InferenceClient  # type: ignore[import-untyped]
+from huggingface_hub import AsyncInferenceClient, InferenceClient
 from huggingface_hub import ChatCompletionOutput as _ChatCompletionOutput
 from huggingface_hub import ChatCompletionStreamOutput as _ChatCompletionStreamOutput
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
-from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, _llm_impacts
+from ecologits.tracers.utils import AsyncImpactsStream, ImpactsOutput, ImpactsStream, WrappedMethod, _llm_impacts
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
 PROVIDER = "huggingface_hub"
@@ -292,7 +292,7 @@ class HuggingfaceInstrumentor:
     """
 
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": "huggingface_hub.inference._client",
                 "name": "InferenceClient.chat_completion",

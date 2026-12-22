@@ -6,10 +6,11 @@ import os
 import warnings
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from typing import Any
+from types import ModuleType, TracebackType
+from typing import Any, Callable, TypedDict
 
 from pydantic import BaseModel
-from wrapt import ObjectProxy  # type: ignore[import-untyped]
+from wrapt import ObjectProxy
 
 from ecologits.electricity_mix_repository import electricity_mixes
 from ecologits.impacts.llm import compute_llm_impacts
@@ -39,7 +40,13 @@ def is_raw_response_request(kwargs: dict[str, Any]) -> bool:
     return RAW_RESPONSE_HEADER in extra_headers
 
 
-class ImpactsStream(ObjectProxy):  # type: ignore[misc]
+class WrappedMethod(TypedDict):
+    module: str | ModuleType
+    name: str
+    wrapper: Callable[..., Any]
+
+
+class ImpactsStream(ObjectProxy):
     """
     An SDK stream object whose iteration yields the items with impacts. Other attributes go to the SDK object.
     """
@@ -58,7 +65,7 @@ class ImpactsStream(ObjectProxy):  # type: ignore[misc]
         return self
 
 
-class AsyncImpactsStream(ObjectProxy):  # type: ignore[misc]
+class AsyncImpactsStream(ObjectProxy):
     """
     An async SDK stream object whose iteration yields the items with impacts. Other attributes go to the SDK object.
     """
@@ -77,8 +84,13 @@ class AsyncImpactsStream(ObjectProxy):  # type: ignore[misc]
         return self
 
     # wrapt 1.x proxies have no __aexit__.
-    async def __aexit__(self, *exc_info: Any) -> Any:
-        return await self.__wrapped__.__aexit__(*exc_info)
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> bool | None:
+        return await self.__wrapped__.__aexit__(exc_type, exc_value, traceback)
 
 
 class ImpactsOutput(BaseModel):

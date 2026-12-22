@@ -11,7 +11,7 @@ from openai.types.chat import ParsedChatCompletion as _ParsedChatCompletion
 from openai.types.responses import ParsedResponse as _ParsedResponse
 from openai.types.responses import Response as _Response
 from openai.types.responses import ResponseStreamEvent
-from wrapt import wrap_function_wrapper  # type: ignore[import-untyped]
+from wrapt import wrap_function_wrapper
 
 from ecologits._ecologits import EcoLogits
 from ecologits.model_repository import models
@@ -19,6 +19,7 @@ from ecologits.tracers.utils import (
     AsyncImpactsStream,
     ImpactsOutput,
     ImpactsStream,
+    WrappedMethod,
     _llm_impacts,
     is_raw_response_request,
 )
@@ -78,7 +79,7 @@ def openai_chat_wrapper(
     instance: Completions,
     args: Any,
     kwargs: Any
-) -> ChatCompletion | _ChatCompletion | Stream[ChatCompletionChunk] | Stream[_ChatCompletionChunk]:
+) -> ChatCompletion | _ChatCompletion | Stream[ChatCompletionChunk] | Stream[_ChatCompletionChunk] | ImpactsStream:
     """
     Function that wraps an OpenAI answer with computed impacts
 
@@ -194,7 +195,7 @@ async def openai_async_chat_wrapper(
     instance: AsyncCompletions,
     args: Any,
     kwargs: Any,
-) -> ChatCompletion | _ChatCompletion | AsyncStream[ChatCompletionChunk]:
+) -> ChatCompletion | _ChatCompletion | AsyncStream[ChatCompletionChunk] | AsyncImpactsStream:
     """
     Function that wraps an OpenAI answer with computed impacts in async mode
 
@@ -311,7 +312,7 @@ def openai_responses_wrapper(
     instance: Responses,
     args: Any,
     kwargs: Any
-) -> Response | _Response | Stream[ResponseStreamEvent]:
+) -> Response | _Response | Stream[ResponseStreamEvent] | ImpactsStream:
     """
     Function that wraps an OpenAI Responses API answer with computed impacts
 
@@ -378,7 +379,7 @@ def openai_responses_wrapper_stream(
     trackers: tuple[ImpactsTracker, ...] = (),
 ) -> Iterator[ResponseStreamEvent]:
     for event in stream:
-        if event.type == "response.completed":
+        if event.type == "response.completed" and event.response.usage is not None:
             request_latency = time.perf_counter() - timer_start
             model_name = _registered_model_name(event.response.model, kwargs.get("model"))
             output_token_count = event.response.usage.output_tokens
@@ -401,7 +402,7 @@ def openai_responses_wrapper_stream(
                         endpoint="/responses"
                     )
                 event.response = Response.model_construct(**dict(event.response), impacts=impacts)
-                event.impacts = impacts
+                event.impacts = impacts  # ty: ignore[missing-attribute]  # The SDK permits extra fields on events.
                 record_impacts(trackers, impacts)
         yield event
 
@@ -411,7 +412,7 @@ async def openai_async_responses_wrapper(
     instance: AsyncResponses,
     args: Any,
     kwargs: Any,
-) -> Response | _Response | AsyncStream[ResponseStreamEvent]:
+) -> Response | _Response | AsyncStream[ResponseStreamEvent] | AsyncImpactsStream:
     """
     Function that wraps an OpenAI Responses API answer with computed impacts in async mode
 
@@ -477,7 +478,7 @@ async def openai_async_responses_wrapper_stream(
     trackers: tuple[ImpactsTracker, ...] = (),
 ) -> AsyncIterator[ResponseStreamEvent]:
     async for event in stream:
-        if event.type == "response.completed":
+        if event.type == "response.completed" and event.response.usage is not None:
             request_latency = time.perf_counter() - timer_start
             model_name = _registered_model_name(event.response.model, kwargs.get("model"))
             output_token_count = event.response.usage.output_tokens
@@ -500,7 +501,7 @@ async def openai_async_responses_wrapper_stream(
                         endpoint="/responses"
                     )
                 event.response = Response.model_construct(**dict(event.response), impacts=impacts)
-                event.impacts = impacts
+                event.impacts = impacts  # ty: ignore[missing-attribute]  # The SDK permits extra fields on events.
                 record_impacts(trackers, impacts)
         yield event
 
@@ -613,7 +614,7 @@ class OpenAIInstrumentor:
     Instrumentor initialized by EcoLogits to automatically wrap all OpenAI calls
     """
     def __init__(self) -> None:
-        self.wrapped_methods = [
+        self.wrapped_methods: list[WrappedMethod] = [
             {
                 "module": "openai.resources.chat.completions",
                 "name": "Completions.create",

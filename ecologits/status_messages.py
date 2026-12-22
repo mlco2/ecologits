@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from pydantic import BaseModel
 
 STATUS_DOCS_URL = "https://ecologits.ai/tutorial/warnings_and_errors/#{code}"
@@ -18,7 +20,7 @@ class _StatusMessage(BaseModel):
         return f"{self.message} For further information visit {STATUS_DOCS_URL.format(code=self.code)}"
 
     @classmethod
-    def from_code(cls, code: str) -> type["_StatusMessage"]:
+    def from_code(cls, code: str) -> "_StatusMessage":
         raise NotImplementedError("Should be called from WarningMessage or ErrorMessage.")
 
 
@@ -96,7 +98,7 @@ class ZoneNotRegisteredError(ErrorMessage):
     message: str = "The zone is not registered."
 
 
-_warning_codes: dict[str, type[WarningMessage]] = {
+_warning_codes: dict[str, Callable[[], WarningMessage]] = {
     "model-arch-not-released": ModelArchNotReleasedWarning,
     "model-arch-multimodal": ModelArchMultimodalWarning,
     "model-name-fuzzy-match": ModelNameFuzzyMatchWarning,
@@ -105,7 +107,7 @@ _warning_codes: dict[str, type[WarningMessage]] = {
     "electricity-mix-wue-world": ElectricityMixWUEDefaultWarning,
 }
 
-_error_codes: dict[str, type[ErrorMessage]] = {
+_error_codes: dict[str, Callable[[], ErrorMessage]] = {
     "model-not-registered": ModelNotRegisteredError,
     "zone-not-registered": ZoneNotRegisteredError
 }

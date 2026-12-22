@@ -1,5 +1,5 @@
 import math
-from typing import Any, Optional, Union, cast
+from typing import Any, Optional, Union
 
 from ecologits.impacts.dag import DAG
 from ecologits.impacts.modeling import GWP, PE, WCF, ADPe, Embodied, Energy, Impacts, Usage
@@ -594,9 +594,9 @@ def compute_llm_impacts(
                 min_result = results[field]
                 max_result = res[field]
                 if isinstance(min_result, RangeValue):
-                    min_result = cast(Union[float, int], min_result.min)
+                    min_result = min_result.min
                 if isinstance(max_result, RangeValue):
-                    max_result = cast(Union[float, int], max_result.max)
+                    max_result = max_result.max
                 results[field] = RangeValue(min=min_result, max=max_result)
             else:
                 results[field] = res[field]
