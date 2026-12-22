@@ -88,13 +88,13 @@ make serve-docs
 
 ### Type checking
 
-The pre-commit hook runs ty over the package and scripts. To run it separately with the provider SDKs and documentation dependencies installed, use the same command as the hook.
+The pre-commit hook checks the `ecologits` package with ty. To run the same check with all provider SDKs installed, use the following command.
 
 ```shell
-uv run --locked --all-extras --group docs ty check
+uv run --locked --all-extras ty check
 ```
 
-Tests are excluded from the default check. To inspect their outstanding type errors, append `tests` to the command.
+Tests and scripts are outside the default check. To inspect type errors in tests, append `tests` to the command.
 
 ### Code formatting and pre-commit
 

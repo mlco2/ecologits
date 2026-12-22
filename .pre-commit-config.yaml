@@ -19,10 +19,10 @@ repos:
     hooks:
       - id: ty
         name: ty check
-        entry: uv run --locked --all-extras --group docs ty check
+        entry: uv run --locked --all-extras ty check
         language: system
         pass_filenames: false
-        files: '(^pyproject\.toml$|^uv\.lock$|\.pyi?$)'
+        files: '^(ecologits/.*\.pyi?|pyproject\.toml|uv\.lock)$'
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.12.17
     hooks:

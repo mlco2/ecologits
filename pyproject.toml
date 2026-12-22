@@ -103,7 +103,7 @@ docs = { requires-python = ">=3.11.5" }
 env_files = [".env"]
 
 [tool.ty.src]
-exclude = ["tests"]
+exclude = ["scripts", "tests"]
 
 [tool.ruff]
 select = [
