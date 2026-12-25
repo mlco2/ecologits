@@ -163,9 +163,10 @@ def _stream_events(
         if event.type == "message_start":
             model_name = event.message.model
             input_tokens = event.message.usage.input_tokens
-            output_tokens += event.message.usage.output_tokens
+            output_tokens = event.message.usage.output_tokens
         elif event.type == "message_delta":
-            output_tokens += event.usage.output_tokens
+            # Token counts in message_delta are cumulative.
+            output_tokens = event.usage.output_tokens
         elif event.type == "message_stop":
             event.impacts = _stream_impacts(model_name, input_tokens, output_tokens, timer_start, trackers)
         yield event
@@ -181,9 +182,10 @@ async def _async_stream_events(
         if event.type == "message_start":
             model_name = event.message.model
             input_tokens = event.message.usage.input_tokens
-            output_tokens += event.message.usage.output_tokens
+            output_tokens = event.message.usage.output_tokens
         elif event.type == "message_delta":
-            output_tokens += event.usage.output_tokens
+            # Token counts in message_delta are cumulative.
+            output_tokens = event.usage.output_tokens
         elif event.type == "message_stop":
             event.impacts = _stream_impacts(model_name, input_tokens, output_tokens, timer_start, trackers)
         yield event
