@@ -63,7 +63,8 @@ class Server:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests += 1
         time.sleep(self.delay)
-        stream = json.loads(request.content).get("stream", False)
+        body = json.loads(request.content)
+        stream = body.get("stream", False)
         sse = {"content-type": "text/event-stream"}
         if request.url.path.endswith("/chat/completions"):
             if not stream:
@@ -74,6 +75,8 @@ class Server:
                                       "finish_reason": None}]},
                 {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
             ]
+            if (body.get("stream_options") or {}).get("include_usage"):
+                chunks.append({**base, "choices": [], "usage": _chat()["usage"]})
             return httpx.Response(200, content=_sse([("", c) for c in chunks], done=True), headers=sse)
         if not stream:
             return httpx.Response(200, json=_response())
@@ -183,3 +186,29 @@ async def test_async_chat_parse(tracer_init, async_client, otel_endpoints):
     assert completion.impacts.energy is not None
     assert len(tracker.calls) == 1
     assert otel_endpoints == ["/chat/completions/parse"]
+
+
+def test_chat_stream_usage_chunk(tracer_init, client, otel_endpoints):
+    # With include_usage, the stream ends with a chunk that has no choices.
+    stream = client.chat.completions.create(
+        model=MODEL, messages=MESSAGES, stream=True, stream_options={"include_usage": True}
+    )
+    chunks = list(stream)
+
+    assert chunks[-1].choices == []
+    assert chunks[-1].usage.completion_tokens == 3
+    assert chunks[-1].impacts.energy is not None
+    assert otel_endpoints == ["/chat/completions"]
+
+
+@pytest.mark.asyncio
+async def test_async_chat_stream_usage_chunk(tracer_init, async_client, otel_endpoints):
+    stream = await async_client.chat.completions.create(
+        model=MODEL, messages=MESSAGES, stream=True, stream_options={"include_usage": True}
+    )
+    chunks = [chunk async for chunk in stream]
+
+    assert chunks[-1].choices == []
+    assert chunks[-1].usage.completion_tokens == 3
+    assert chunks[-1].impacts.energy is not None
+    assert otel_endpoints == ["/chat/completions"]

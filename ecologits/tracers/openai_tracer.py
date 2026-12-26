@@ -166,6 +166,7 @@ def openai_chat_wrapper_stream(
         )
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
+                    and chunk.choices \
                     and chunk.choices[0].finish_reason is not None:
                 import tiktoken
 
@@ -282,6 +283,7 @@ async def openai_async_chat_wrapper_stream(
         )
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
+                    and chunk.choices \
                     and chunk.choices[0].finish_reason is not None:
                 import tiktoken
 
