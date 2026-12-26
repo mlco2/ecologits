@@ -48,6 +48,18 @@ def _resolve_model_name(*values: Optional[str]) -> Optional[str]:
     return None
 
 
+def _count_input_tokens(args: Any, kwargs: Any) -> int:
+    messages = args[0] if args else kwargs["messages"]
+    prompt_text = ""
+    for message in messages:
+        content = message.get("content") or ""
+        if isinstance(content, str):
+            prompt_text += content
+        else:
+            prompt_text += "".join(part.get("text") or "" for part in content)
+    return len(tiktoken.get_encoding("cl100k_base").encode(prompt_text, disallowed_special=()))
+
+
 def huggingface_chat_wrapper(
     wrapped: Callable,
     instance: InferenceClient,
@@ -72,7 +84,9 @@ def huggingface_chat_wrapper(
     if kwargs.get("stream", False):
         timer_start = time.perf_counter()
         stream = wrapped(*args, **kwargs)
-        return ImpactsStream(stream, huggingface_chat_wrapper_stream(stream, timer_start, instance, kwargs, trackers))
+        return ImpactsStream(
+            stream, huggingface_chat_wrapper_stream(stream, timer_start, instance, args, kwargs, trackers)
+        )
     else:
         return huggingface_chat_wrapper_non_stream(wrapped, instance, args, kwargs, trackers)
 
@@ -122,12 +136,12 @@ def huggingface_chat_wrapper_stream(
     stream: Iterable[ChatCompletionStreamOutput],
     timer_start: float,
     instance: InferenceClient,
+    args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = ()
 ) -> Iterator[ChatCompletionStreamOutput]:
-    encoder = tiktoken.get_encoding("cl100k_base")
-    prompt_text = "".join([m["content"] for m in kwargs["messages"]])
-    input_tokens = len(encoder.encode(prompt_text))
+    # Only reported to OpenTelemetry, the impacts do not depend on the input tokens.
+    input_tokens = _count_input_tokens(args, kwargs) if EcoLogits.config.opentelemetry else 0
     default_model_name = _resolve_model_name(kwargs.get("model"), instance.model)
     output_tokens = 0
     impacts: ImpactsOutput | None = None
@@ -191,7 +205,7 @@ async def huggingface_async_chat_wrapper(
         timer_start = time.perf_counter()
         stream = await wrapped(*args, **kwargs)
         return AsyncImpactsStream(
-            stream, huggingface_async_chat_wrapper_stream(stream, timer_start, instance, kwargs, trackers)
+            stream, huggingface_async_chat_wrapper_stream(stream, timer_start, instance, args, kwargs, trackers)
         )
     else:
         return await huggingface_async_chat_wrapper_non_stream(wrapped, instance, args, kwargs, trackers)
@@ -242,12 +256,12 @@ async def huggingface_async_chat_wrapper_stream(
     stream: AsyncIterable[ChatCompletionStreamOutput],
     timer_start: float,
     instance: AsyncInferenceClient,
+    args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = ()
 ) -> AsyncIterator[ChatCompletionStreamOutput]:
-    encoder = tiktoken.get_encoding("cl100k_base")
-    prompt_text = "".join([m["content"] for m in kwargs["messages"]])
-    input_tokens = len(encoder.encode(prompt_text))
+    # Only reported to OpenTelemetry, the impacts do not depend on the input tokens.
+    input_tokens = _count_input_tokens(args, kwargs) if EcoLogits.config.opentelemetry else 0
     default_model_name = _resolve_model_name(kwargs.get("model"), instance.model)
     output_tokens = 0
     impacts: ImpactsOutput | None = None
