@@ -92,3 +92,36 @@ def test_stream_helper_counts_once(tracer_init, client):
         stream.get_final_message()
 
     assert len(tracker.calls) == 1
+
+
+@pytest.fixture
+def recorded_tokens(monkeypatch):
+    tokens = []
+
+    class Recorder:
+        def record_request(self, **kwargs):
+            tokens.append((kwargs["input_tokens"], kwargs["output_tokens"]))
+
+    monkeypatch.setattr(EcoLogits.config, "opentelemetry", Recorder())
+    return tokens
+
+
+def test_stream_token_counts(tracer_init, client, recorded_tokens):
+    # Output tokens in message_delta are cumulative: they include those reported in message_start.
+    list(client.messages.create(model=MODEL, max_tokens=10, messages=MESSAGES, stream=True))
+    with client.messages.stream(model=MODEL, max_tokens=10, messages=MESSAGES) as stream:
+        message = stream.get_final_message()
+
+    assert message.usage.output_tokens == 3
+    assert recorded_tokens == [(5, 3), (5, 3)]
+
+
+@pytest.mark.asyncio
+async def test_async_stream_token_counts(tracer_init, async_client, recorded_tokens):
+    stream = await async_client.messages.create(model=MODEL, max_tokens=10, messages=MESSAGES, stream=True)
+    assert [event async for event in stream]
+    async with async_client.messages.stream(model=MODEL, max_tokens=10, messages=MESSAGES) as stream:
+        message = await stream.get_final_message()
+
+    assert message.usage.output_tokens == 3
+    assert recorded_tokens == [(5, 3), (5, 3)]
