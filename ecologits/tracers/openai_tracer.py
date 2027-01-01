@@ -26,17 +26,60 @@ from ecologits.tracers.utils import (
 from ecologits.tracking import ImpactsTracker, get_active_trackers, is_tracking_enabled, record_impacts
 
 PROVIDER = "openai"
+_VENDOR_PROVIDERS = {
+    "openai": "openai",
+    "anthropic": "anthropic",
+    "mistralai": "mistralai",
+    "google": "google_genai",
+    "cohere": "cohere",
+}
+_OPENROUTER_HOST_ZONES = {
+    "eu.openrouter.ai": "EEE",
+    "us.openrouter.ai": "USA",
+}
 
 
-def _registered_model_name(response_model: str, requested_model: Optional[str]) -> str:
-    """Use the requested model when only it is registered, e.g. Azure returns a dated id for a deployment."""
-    if (
-        requested_model is not None
-        and models.find_model(PROVIDER, response_model) is None
-        and models.find_model(PROVIDER, requested_model) is not None
-    ):
-        return requested_model
-    return response_model
+def _resolve_vendor_model(model_id: str) -> Optional[tuple[str, str]]:
+    """Resolve a `vendor/model[:variant]` id to a registered `(provider, model_name)` pair."""
+    vendor, sep, name = model_id.partition("/")
+    if not sep:
+        return None
+    provider = _VENDOR_PROVIDERS.get(vendor)
+    if provider is None:
+        return None
+    base_name = name.split(":", 1)[0]
+    if models.find_model(provider, base_name) is not None:
+        return provider, base_name
+    dash_name = base_name.replace(".", "-")
+    if dash_name != base_name and models.find_model(provider, dash_name) is not None:
+        return provider, dash_name
+    return None
+
+
+def _resolve_model(response_model: str, requested_model: Optional[str]) -> tuple[str, str]:
+    """Return the `(provider, model_name)` to estimate impacts, falling back to the requested or vendor/model id."""
+    if models.find_model(PROVIDER, response_model) is not None:
+        return PROVIDER, response_model
+    if (resolved := _resolve_vendor_model(response_model)) is not None:
+        return resolved
+    if requested_model is not None:
+        if models.find_model(PROVIDER, requested_model) is not None:
+            return PROVIDER, requested_model
+        if (resolved := _resolve_vendor_model(requested_model)) is not None:
+            return resolved
+    return PROVIDER, response_model
+
+
+def _electricity_mix_zone(instance: Any) -> Optional[str]:
+    """Return the configured electricity mix zone, or the OpenRouter region inferred from the client base URL."""
+    if EcoLogits.config.electricity_mix_zone is not None:
+        return EcoLogits.config.electricity_mix_zone
+    client = getattr(instance, "_client", None)
+    base_url = getattr(client, "base_url", None)
+    host = getattr(base_url, "host", None)
+    if isinstance(host, str):
+        return _OPENROUTER_HOST_ZONES.get(host.lower())
+    return None
 
 
 class ChatCompletion(_ChatCompletion):
@@ -97,15 +140,16 @@ def openai_chat_wrapper(
     trackers = get_active_trackers(PROVIDER)
     if kwargs.get("stream", False):
         timer_start = time.perf_counter()
+        stream_zone = _electricity_mix_zone(instance)
         stream = wrapped(*args, **kwargs)
-        return ImpactsStream(stream, openai_chat_wrapper_stream(stream, timer_start, kwargs, trackers))
+        return ImpactsStream(stream, openai_chat_wrapper_stream(stream, timer_start, kwargs, trackers, stream_zone))
     else:
         return openai_chat_wrapper_non_stream(wrapped, instance, args, kwargs, trackers)
 
 
 def openai_chat_wrapper_non_stream(
     wrapped: Callable,
-    instance: Completions,      # noqa: ARG001
+    instance: Completions,
     args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
@@ -115,13 +159,13 @@ def openai_chat_wrapper_non_stream(
     timer_start = time.perf_counter()
     response = wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.completion_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -130,7 +174,7 @@ def openai_chat_wrapper_non_stream(
                 output_tokens=response.usage.completion_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint=endpoint
             )
@@ -146,9 +190,11 @@ def openai_chat_wrapper_stream(
     timer_start: float,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
+    electricity_mix_zone: Optional[str] = None,
 ) -> Iterator[ChatCompletionChunk | _ChatCompletionChunk]:
     output_token_count = 0
     impacts: Optional[ImpactsOutput] = None
+    zone = electricity_mix_zone if electricity_mix_zone is not None else EcoLogits.config.electricity_mix_zone
     for i, chunk in enumerate(stream):
         # azure openai has an empty first chunk so we skip it
         if i == 0 and chunk.model == "":
@@ -156,13 +202,13 @@ def openai_chat_wrapper_stream(
         if i > 0 and chunk.choices and chunk.choices[0].finish_reason is None:
             output_token_count += 1
         request_latency = time.perf_counter() - timer_start
-        model_name = _registered_model_name(chunk.model, kwargs.get("model"))
+        provider, model_name = _resolve_model(chunk.model, kwargs.get("model"))
         impacts = _llm_impacts(
-            provider=PROVIDER,
+            provider=provider,
             model_name=model_name,
             output_token_count=output_token_count,
             request_latency=request_latency,
-            electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+            electricity_mix_zone=zone,
         )
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
@@ -178,7 +224,7 @@ def openai_chat_wrapper_stream(
                     output_tokens=output_token_count,
                     request_latency=request_latency,
                     impacts=impacts,
-                    provider=PROVIDER,
+                    provider=provider,
                     model=model_name,
                     endpoint="/chat/completions"
                 )
@@ -213,15 +259,19 @@ async def openai_async_chat_wrapper(
     trackers = get_active_trackers(PROVIDER)
     if kwargs.get("stream", False):
         timer_start = time.perf_counter()
+        stream_zone = _electricity_mix_zone(instance)
         stream = await wrapped(*args, **kwargs)
-        return AsyncImpactsStream(stream, openai_async_chat_wrapper_stream(stream, timer_start, kwargs, trackers))
+        return AsyncImpactsStream(
+            stream,
+            openai_async_chat_wrapper_stream(stream, timer_start, kwargs, trackers, stream_zone),
+        )
     else:
         return await openai_async_chat_wrapper_base(wrapped, instance, args, kwargs, trackers)
 
 
 async def openai_async_chat_wrapper_base(
     wrapped: Callable,
-    instance: AsyncCompletions,     # noqa: ARG001
+    instance: AsyncCompletions,
     args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
@@ -231,13 +281,13 @@ async def openai_async_chat_wrapper_base(
     timer_start = time.perf_counter()
     response = await wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.completion_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -246,7 +296,7 @@ async def openai_async_chat_wrapper_base(
                 output_tokens=response.usage.completion_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint=endpoint
             )
@@ -262,23 +312,25 @@ async def openai_async_chat_wrapper_stream(
     timer_start: float,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
+    electricity_mix_zone: Optional[str] = None,
 ) -> AsyncIterator[ChatCompletionChunk | _ChatCompletionChunk]:
     i = 0
     output_token_count = 0
     impacts: Optional[ImpactsOutput] = None
+    zone = electricity_mix_zone if electricity_mix_zone is not None else EcoLogits.config.electricity_mix_zone
     async for chunk in stream:
         if i == 0 and chunk.model == "":
             continue
         if i > 0 and chunk.choices and chunk.choices[0].finish_reason is None:
             output_token_count += 1
         request_latency = time.perf_counter() - timer_start
-        model_name = _registered_model_name(chunk.model, kwargs.get("model"))
+        provider, model_name = _resolve_model(chunk.model, kwargs.get("model"))
         impacts = _llm_impacts(
-            provider=PROVIDER,
+            provider=provider,
             model_name=model_name,
             output_token_count=output_token_count,
             request_latency=request_latency,
-            electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+            electricity_mix_zone=zone,
         )
         if impacts is not None:
             if EcoLogits.config.opentelemetry \
@@ -294,7 +346,7 @@ async def openai_async_chat_wrapper_stream(
                     output_tokens=output_token_count,
                     request_latency=request_latency,
                     impacts=impacts,
-                    provider=PROVIDER,
+                    provider=provider,
                     model=model_name,
                     endpoint="/chat/completions"
                 )
@@ -330,15 +382,19 @@ def openai_responses_wrapper(
     trackers = get_active_trackers(PROVIDER)
     if kwargs.get("stream", False):
         timer_start = time.perf_counter()
+        stream_zone = _electricity_mix_zone(instance)
         stream = wrapped(*args, **kwargs)
-        return ImpactsStream(stream, openai_responses_wrapper_stream(stream, timer_start, kwargs, trackers))
+        return ImpactsStream(
+            stream,
+            openai_responses_wrapper_stream(stream, timer_start, kwargs, trackers, stream_zone),
+        )
     else:
         return openai_responses_wrapper_non_stream(wrapped, instance, args, kwargs, trackers)
 
 
 def openai_responses_wrapper_non_stream(
     wrapped: Callable,
-    instance: Responses,      # noqa: ARG001
+    instance: Responses,
     args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
@@ -346,13 +402,13 @@ def openai_responses_wrapper_non_stream(
     timer_start = time.perf_counter()
     response = wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.output_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -361,7 +417,7 @@ def openai_responses_wrapper_non_stream(
                 output_tokens=response.usage.output_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint="/responses"
             )
@@ -377,18 +433,20 @@ def openai_responses_wrapper_stream(
     timer_start: float,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
+    electricity_mix_zone: Optional[str] = None,
 ) -> Iterator[ResponseStreamEvent]:
+    zone = electricity_mix_zone if electricity_mix_zone is not None else EcoLogits.config.electricity_mix_zone
     for event in stream:
         if event.type == "response.completed" and event.response.usage is not None:
             request_latency = time.perf_counter() - timer_start
-            model_name = _registered_model_name(event.response.model, kwargs.get("model"))
+            provider, model_name = _resolve_model(event.response.model, kwargs.get("model"))
             output_token_count = event.response.usage.output_tokens
             impacts = _llm_impacts(
-                provider=PROVIDER,
+                provider=provider,
                 model_name=model_name,
                 output_token_count=output_token_count,
                 request_latency=request_latency,
-                electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+                electricity_mix_zone=zone,
             )
             if impacts is not None:
                 if EcoLogits.config.opentelemetry:
@@ -397,7 +455,7 @@ def openai_responses_wrapper_stream(
                         output_tokens=output_token_count,
                         request_latency=request_latency,
                         impacts=impacts,
-                        provider=PROVIDER,
+                        provider=provider,
                         model=model_name,
                         endpoint="/responses"
                     )
@@ -430,15 +488,19 @@ async def openai_async_responses_wrapper(
     trackers = get_active_trackers(PROVIDER)
     if kwargs.get("stream", False):
         timer_start = time.perf_counter()
+        stream_zone = _electricity_mix_zone(instance)
         stream = await wrapped(*args, **kwargs)
-        return AsyncImpactsStream(stream, openai_async_responses_wrapper_stream(stream, timer_start, kwargs, trackers))
+        return AsyncImpactsStream(
+            stream,
+            openai_async_responses_wrapper_stream(stream, timer_start, kwargs, trackers, stream_zone),
+        )
     else:
         return await openai_async_responses_wrapper_base(wrapped, instance, args, kwargs, trackers)
 
 
 async def openai_async_responses_wrapper_base(
     wrapped: Callable,
-    instance: AsyncResponses,     # noqa: ARG001
+    instance: AsyncResponses,
     args: Any,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
@@ -446,13 +508,13 @@ async def openai_async_responses_wrapper_base(
     timer_start = time.perf_counter()
     response = await wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.output_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -461,7 +523,7 @@ async def openai_async_responses_wrapper_base(
                 output_tokens=response.usage.output_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint="/responses"
             )
@@ -476,18 +538,20 @@ async def openai_async_responses_wrapper_stream(
     timer_start: float,
     kwargs: Any,
     trackers: tuple[ImpactsTracker, ...] = (),
+    electricity_mix_zone: Optional[str] = None,
 ) -> AsyncIterator[ResponseStreamEvent]:
+    zone = electricity_mix_zone if electricity_mix_zone is not None else EcoLogits.config.electricity_mix_zone
     async for event in stream:
         if event.type == "response.completed" and event.response.usage is not None:
             request_latency = time.perf_counter() - timer_start
-            model_name = _registered_model_name(event.response.model, kwargs.get("model"))
+            provider, model_name = _resolve_model(event.response.model, kwargs.get("model"))
             output_token_count = event.response.usage.output_tokens
             impacts = _llm_impacts(
-                provider=PROVIDER,
+                provider=provider,
                 model_name=model_name,
                 output_token_count=output_token_count,
                 request_latency=request_latency,
-                electricity_mix_zone=EcoLogits.config.electricity_mix_zone
+                electricity_mix_zone=zone,
             )
             if impacts is not None:
                 if EcoLogits.config.opentelemetry:
@@ -496,7 +560,7 @@ async def openai_async_responses_wrapper_stream(
                         output_tokens=output_token_count,
                         request_latency=request_latency,
                         impacts=impacts,
-                        provider=PROVIDER,
+                        provider=provider,
                         model=model_name,
                         endpoint="/responses"
                     )
@@ -508,7 +572,7 @@ async def openai_async_responses_wrapper_stream(
 
 def openai_responses_parse_wrapper(
     wrapped: Callable,
-    instance: Responses,  # noqa: ARG001
+    instance: Responses,
     args: Any,
     kwargs: Any,
 ) -> ParsedResponse | _ParsedResponse:
@@ -518,13 +582,13 @@ def openai_responses_parse_wrapper(
     timer_start = time.perf_counter()
     response = wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.output_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone,
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -533,7 +597,7 @@ def openai_responses_parse_wrapper(
                 output_tokens=response.usage.output_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint="/responses/parse",
             )
@@ -545,7 +609,7 @@ def openai_responses_parse_wrapper(
 
 async def openai_async_responses_parse_wrapper(
     wrapped: Callable,
-    instance: AsyncResponses,  # noqa: ARG001
+    instance: AsyncResponses,
     args: Any,
     kwargs: Any,
 ) -> ParsedResponse | _ParsedResponse:
@@ -555,13 +619,13 @@ async def openai_async_responses_parse_wrapper(
     timer_start = time.perf_counter()
     response = await wrapped(*args, **kwargs)
     request_latency = time.perf_counter() - timer_start
-    model_name = _registered_model_name(response.model, kwargs.get("model"))
+    provider, model_name = _resolve_model(response.model, kwargs.get("model"))
     impacts = _llm_impacts(
-        provider=PROVIDER,
+        provider=provider,
         model_name=model_name,
         output_token_count=response.usage.output_tokens,
         request_latency=request_latency,
-        electricity_mix_zone=EcoLogits.config.electricity_mix_zone,
+        electricity_mix_zone=_electricity_mix_zone(instance),
     )
     if impacts is not None:
         if EcoLogits.config.opentelemetry:
@@ -570,7 +634,7 @@ async def openai_async_responses_parse_wrapper(
                 output_tokens=response.usage.output_tokens,
                 request_latency=request_latency,
                 impacts=impacts,
-                provider=PROVIDER,
+                provider=provider,
                 model=model_name,
                 endpoint="/responses/parse",
             )
