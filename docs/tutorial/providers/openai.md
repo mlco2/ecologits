@@ -298,6 +298,10 @@ Azure can return a dated model id, such as `gpt-6-luna-2026-09-22`, for a deploy
 
 The same fallback applies to any OpenAI client, including a proxy or gateway set with `base_url`. If the gateway answers with a model id that EcoLogits does not know, EcoLogits uses the model name of your request when that name is registered. If the gateway serves a different model under that name, the impacts are those of the registered name.
 
+## Compatibility with OpenRouter
+
+When using OpenRouter (or another OpenAI-compatible gateway) with `vendor/model` identifiers such as `anthropic/claude-sonnet-4.5` or `openai/gpt-4o:exacto`, EcoLogits strips any `:suffix`, maps known vendor prefixes (`openai`, `anthropic`, `mistralai`, `google` to `google_genai`, and `cohere`) to their EcoLogits provider, and retries with `.` replaced by `-` when the exact name is not found. Only exact matches are used, so unknown vendors such as `qwen/...` still return `model-not-registered`, and the model id on the SDK response is left unchanged. Impacts use the resolved provider's settings (PUE, WUE). When the client's `base_url` host is `eu.openrouter.ai` or `us.openrouter.ai` and `EcoLogits.init(electricity_mix_zone=...)` is not set, EcoLogits uses the `EEE` or `USA` electricity mix zone respectively; `openrouter.ai` keeps the resolved provider's default location.
+
 
 ## Video Generation
 
